@@ -119,10 +119,18 @@ class MainWindow(QtWidgets.QMainWindow):
         row, column, cols, rows = grid_layout.getItemPosition(index)
         logger.debug(index)
         self.leKey = QtWidgets.QLineEdit(central_widget)
+        # obfuscate the API key by default, it can be revealed by the toggle button
+        self.leKey.setEchoMode(QtWidgets.QLineEdit.Password)
         self.leKey.editingFinished.connect(self.leSaveKeyAPI)
         if self._qtver >= 0x050C00: # >= 5.12
             self.leKey.inputRejected.connect(self.leRestoreKeyAPI)
-        grid_layout.addWidget( self.leKey, row, column+1, cols, rows)
+        self.btShowKey = QtWidgets.QPushButton("Show", central_widget)
+        self.btShowKey.setCheckable(True)
+        self.btShowKey.toggled.connect(self.btShowKeyToggled)
+        key_layout = QtWidgets.QHBoxLayout()
+        key_layout.addWidget( self.leKey)
+        key_layout.addWidget( self.btShowKey)
+        grid_layout.addLayout( key_layout, row, column+1, cols, rows)
 
         widget = QtWidgets.QLabel("Syncthing version:", self)
         grid_layout.addWidget( widget, row+1, column, cols, rows)
@@ -221,6 +229,11 @@ class MainWindow(QtWidgets.QMainWindow):
         settings.beginGroup("Syncthing")
         self.leKey.setText( settings.value("apikey", "None"))
         settings.endGroup()
+
+    def btShowKeyToggled(self, visible):
+        # toggle the API key visibility, the key itself is not changed
+        self.leKey.setEchoMode(QtWidgets.QLineEdit.Normal if visible else QtWidgets.QLineEdit.Password)
+        self.btShowKey.setText("Hide" if visible else "Show")
 
     def leSaveURL(self):
         settings = QtCore.QSettings("Syncthing-PySelective", "pysel")
