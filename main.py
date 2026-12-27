@@ -3,6 +3,7 @@
 
 import logging
 import argparse
+import datetime
 
 try:
     from PySide2 import QtWidgets
@@ -15,7 +16,7 @@ def createParser():
     parser = argparse.ArgumentParser()
     parser.add_argument('-v', '--verbose', action = 'store_true', help = 'print more info about actions')
     parser.add_argument('-vv', '--debug', action = 'store_true', help = 'output all messages for debug purposes')
-    parser.add_argument('-l', '--logfile', nargs='?', default = '', help = 'set log file name (default: pysel.log )')
+    parser.add_argument('-l', '--logfile', nargs='?', default = '', help = 'set log file name (default: pysel-<timestamp>.log, e.g. pysel-2026-12-27_12-30-45.log)')
     parser.add_argument('--show-invalid', action = 'store_true', help = 'highlight invalid items')
     return parser
 
@@ -30,7 +31,9 @@ if __name__ == "__main__":
         loglev = logging.INFO
     
     if namespace.logfile is None:
-        logfile = "pysel.log"
+        # Default log file name with a human-readable ISO timestamp
+        # (colons replaced with dashes, as they are not filesystem-friendly)
+        logfile = "pysel-" + datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S') + ".log"
         logging.basicConfig(format='%(asctime)s [%(levelname)s] %(name)s - %(message)s', level=loglev, filename = logfile)
     elif namespace.logfile != '':
         logfile = namespace.logfile
