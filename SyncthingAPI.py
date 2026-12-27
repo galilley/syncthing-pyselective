@@ -22,6 +22,16 @@ logger = logging.getLogger("PySel.SyncthingAPI")
 # the following url was used to build API
 # https://www.digitalocean.com/community/tutorials/how-to-use-web-apis-in-python-3
 
+# characters that have special meaning in Syncthing ignore patterns
+# (see https://docs.syncthing.net/users/ignoring.html); escaping them makes
+# a name match literally. The escape is applied per path component so the
+# '/' separator is never touched.
+_IGNORE_ESCAPE_RE = re.compile(r'([\\\*?\[\]{}])')
+
+def escapeIgnorePath(p):
+    'Escape special characters in a path so it matches literally in ignore patterns.'
+    return '/'.join(_IGNORE_ESCAPE_RE.sub(r'\\\1', c) for c in p.split('/'))
+
 class SyncthingAPI:
     def __init__(self, parent):
         self.api_version = 0
@@ -169,9 +179,11 @@ class SyncthingAPI:
         'fn: file name with path relative to the parent folder'
         rv = self._getRequest('db/file?folder={0}&file={1}'.format(fid, urllib.parse.quote(fn)))
         if len(rv) > 0 and (iprop.Type[rv['local']['type']] is iprop.Type.DIRECTORY or rv['local']['type'] == 1):
-            if ("!/" + fn) in self._ignoreSelectiveList:
+            # fn without leading '/'; escape per component so it matches stored patterns
+            efn = escapeIgnorePath(fn)
+            if ("!/" + efn) in self._ignoreSelectiveList:
                 rv['local']['ignored'] = False
-                if ("/" + fn + "/**") in self._ignoreSelectiveList:
+                if ("/" + efn + "/**") in self._ignoreSelectiveList:
                     ispartial = True
                 else:
                     ispartial = False
@@ -180,12 +192,12 @@ class SyncthingAPI:
                 ispartial = False
 
             for ign in self._ignoreSelectiveList:
-                if ign.startswith("!/" + fn + "/"):
+                if ign.startswith("!/" + efn + "/"):
                     ispartial = True
                     # there is some content inside, so it can not be ignored
                     rv['local']['ignored'] = False
                     break
-                elif ("!/" + fn + "/").startswith(ign + "/") and \
+                elif ("!/" + efn + "/").startswith(ign + "/") and \
                         (ign[1:] + "/**") not in self._ignoreSelectiveList:
                     # the parent is on the SelectiveList, so the item must be fully synced
                     rv['local']['ignored'] = False

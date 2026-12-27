@@ -14,7 +14,7 @@ except:
     from PyQt5 import QtGui
     from PyQt5 import QtWidgets
 
-from SyncthingAPI import SyncthingAPI
+from SyncthingAPI import SyncthingAPI, escapeIgnorePath
 from FileSystem import FileSystem
 from TreeModel import TreeModel
 import ItemProperty as iprop
@@ -302,18 +302,20 @@ class MainWindow(QtWidgets.QMainWindow):
         logger.debug("Initial ignores:\n{0}".format(ignorelist))
 
         # clean lists
+        # v is a plain path, ev is its escaped form as it appears in the ignore list
         for v in changedlist:
+            ev = escapeIgnorePath(v)
             # clear exact matching
-            if ('!' + v) in ignorelist:
-                ignorelist.remove('!' + v)
+            if ('!' + ev) in ignorelist:
+                ignorelist.remove('!' + ev)
             # clear ignore (valid for partially synced dirs)
-            if (v + '/**') in ignorelist:
-                ignorelist.remove(v + '/**')
+            if (ev + '/**') in ignorelist:
+                ignorelist.remove(ev + '/**')
             # remove subitems if parent is not partially checked
             # add / to be sure that compare with subdirs
             if (v in checkedlist) or (v not in partiallist):
                 for i in ignorelist[:]:
-                    if (i.startswith(v + '/') and i != v) or i.startswith('!' + v + '/'):
+                    if (i.startswith(ev + '/') and i != ev) or i.startswith('!' + ev + '/'):
                         ignorelist.remove(i)
                 for c in checkedlist[:]:
                     if (c.startswith(v + '/') and c != v) or c.startswith('!' + v + '/'):
@@ -323,7 +325,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # exclude item from ignore if checked
         for v in changedlist:
             if v in checkedlist:
-                ignorelist.insert(0, '!' + v)
+                ignorelist.insert(0, '!' + escapeIgnorePath(v))
         logger.debug("Result of exclude:\n{0}".format(ignorelist))
 
         # hack to sync parent folder, seems could be skipped for versions above 1.5
@@ -333,8 +335,9 @@ class MainWindow(QtWidgets.QMainWindow):
         if True: # self.syncapi.api_version < self.syncapi.verStr2Num("1.6.0"):
             for v in changedlist:
                 if v in partiallist:
-                    ignorelist.append(v + '/**')
-                    ignorelist.append('!' + v)
+                    ev = escapeIgnorePath(v)
+                    ignorelist.append(ev + '/**')
+                    ignorelist.append('!' + ev)
             logger.debug("Result of hack:\n{0}".format(ignorelist))
 
         # TODO remove items ignored globally
