@@ -5,6 +5,8 @@ import logging
 import argparse
 import datetime
 
+__version__ = "0.3.1"
+
 try:
     from PySide2 import QtWidgets
 except:
@@ -18,6 +20,7 @@ def createParser():
     parser.add_argument('-vv', '--debug', action = 'store_true', help = 'output all messages for debug purposes')
     parser.add_argument('-l', '--logfile', nargs='?', default = '', help = 'set log file name (default: pysel-<timestamp>.log, e.g. pysel-2026-12-27_12-30-45.log)')
     parser.add_argument('--show-invalid', action = 'store_true', help = 'highlight invalid items')
+    parser.add_argument('--version', action='version', version=f"PySel {__version__}")
     return parser
 
 if __name__ == "__main__":
@@ -42,7 +45,7 @@ if __name__ == "__main__":
         logging.basicConfig(format='%(asctime)s [%(levelname)s] %(name)s - %(message)s', level=loglev)
 
     logger = logging.getLogger("PySel")
-    logger.info('PySelective started')
+    logger.info('PySelective started (version %s)', __version__)
     app = QtWidgets.QApplication(sys.argv)
     # identify the application to the desktop environment; desktop shells
     # (KDE Plasma on Wayland in particular) use the desktop entry name to
