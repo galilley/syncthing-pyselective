@@ -1,8 +1,18 @@
 # -*- coding: utf-8 -*-
 
 import os
+import sys
 import json
 import shutil
+
+def resource_path(*relative):
+    # resolve a path to a bundled resource (e.g. an icon) both when running
+    # from source and from a PyInstaller-frozen executable
+    base = getattr(sys, '_MEIPASS', None)
+    if base is None:
+        # not frozen, fall back to the directory of this file
+        base = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base, *relative)
 
 try:
     from PySide2 import QtCore
@@ -33,7 +43,7 @@ class MainWindow(QtWidgets.QMainWindow):
         logger.debug("Runtime Qt version {0} ({1})".format(QtCore.qVersion(), self._qtver))
         self.setMinimumSize(QtCore.QSize(150, 250))
         self.setWindowTitle("Syncthing PySelective")
-        self.setWindowIcon(QtGui.QIcon('icons/syncthing_pysel.png'))
+        self.setWindowIcon(QtGui.QIcon(resource_path('icons', 'syncthing_pysel.png')))
         central_widget = QtWidgets.QWidget(self)
         self.cw = central_widget
         self.setCentralWidget(central_widget)

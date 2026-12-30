@@ -44,6 +44,14 @@ if __name__ == "__main__":
     logger = logging.getLogger("PySel")
     logger.info('PySelective started')
     app = QtWidgets.QApplication(sys.argv)
+    # identify the application to the desktop environment; desktop shells
+    # (KDE Plasma on Wayland in particular) use the desktop entry name to
+    # find the .desktop file and show its icon in the taskbar, otherwise
+    # a generic application icon is displayed
+    app.setApplicationName("syncthing-pysel")
+    # setDesktopFileName is available since Qt 5.13
+    if hasattr(app, "setDesktopFileName"):
+        app.setDesktopFileName("syncthing-pysel")
     mw = MainWindow(namespace)
     mw.show()
     sys.exit(app.exec_())

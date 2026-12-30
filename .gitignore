@@ -2,5 +2,19 @@
 .*~
 *.swp
 *.swo
+*.swm
 *.pyc
 __pycache__
+
+
+# PyInstaller build artifacts
+build/
+dist/
+*.spec
+
+# logs
+*.log
+log*.txt
+
+#QtCreator user files
+pysel.pyproject.user*

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Syncthing PySelective
+GenericName=Syncthing selective sync
+Comment=Selective sync for Syncthing folders
+Exec=/usr/local/bin/syncthing-pysel
+Icon=syncthing-pysel
+Terminal=false
+Categories=Network;FileTransfer;Qt;
+Keywords=syncthing;sync;share;selective;
