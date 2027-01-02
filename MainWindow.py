@@ -24,7 +24,7 @@ except:
     from PyQt5 import QtGui
     from PyQt5 import QtWidgets
 
-from SyncthingAPI import SyncthingAPI, escapeIgnorePath
+from SyncthingAPI import SyncthingAPI
 from FileSystem import FileSystem
 from TreeModel import TreeModel
 import ItemProperty as iprop
@@ -204,7 +204,7 @@ class MainWindow(QtWidgets.QMainWindow):
             pl = self.tm.checkedStatePathList(state = QtCore.Qt.PartiallyChecked)
             cl = self.tm.changedPathList() #changed list
             il = self.syncapi.getIgnoreSelective(self.currentfid) #ignore list
-            newignores = self.buildNewIgnoreList(cl, nl, pl, il)
+            newignores = self.syncapi.buildNewIgnoreList(cl, nl, pl, il)
             if QtWidgets.QMessageBox.question( self, "Submit changes", "Are you sure?") == QtWidgets.QMessageBox.Yes:
                 logger.info("Changes accepted")
                 self.syncapi.setIgnoreSelective(self.currentfid, newignores)
@@ -317,59 +317,6 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tm.updateSubSection(index, l)
         self.tv.resizeColumnToContents(0)
         self.unsetCursor()
-
-    def buildNewIgnoreList(self, changedlist, checkedlist, partiallist, ignorelist):
-        logger.debug("Changed list:\n{0}".format(changedlist))
-        logger.debug("Checked list:\n{0}".format(checkedlist))
-        logger.debug("Partially checked list:\n{0}".format(partiallist))
-        logger.debug("Initial ignores:\n{0}".format(ignorelist))
-
-        # clean lists
-        # v is a plain path, ev is its escaped form as it appears in the ignore list
-        for v in changedlist:
-            ev = escapeIgnorePath(v)
-            # clear exact matching
-            if ('!' + ev) in ignorelist:
-                ignorelist.remove('!' + ev)
-            # clear ignore (valid for partially synced dirs)
-            if (ev + '/**') in ignorelist:
-                ignorelist.remove(ev + '/**')
-            # remove subitems if parent is not partially checked
-            # add / to be sure that compare with subdirs
-            if (v in checkedlist) or (v not in partiallist):
-                for i in ignorelist[:]:
-                    if (i.startswith(ev + '/') and i != ev) or i.startswith('!' + ev + '/'):
-                        ignorelist.remove(i)
-                for c in checkedlist[:]:
-                    if (c.startswith(v + '/') and c != v) or c.startswith('!' + v + '/'):
-                        checkedlist.remove(c)
-        logger.debug("Result of clean:\n{0}".format(ignorelist))
-
-        # exclude item from ignore if checked
-        for v in changedlist:
-            if v in checkedlist:
-                ignorelist.insert(0, '!' + escapeIgnorePath(v))
-        logger.debug("Result of exclude:\n{0}".format(ignorelist))
-
-        # hack to sync parent folder, seems could be skipped for versions above 1.5
-        # IMPORTANT: but it is useful to keep dirs partially synced and available for other devices
-        # and preserve database self-consistent.
-        # See https://github.com/syncthing/syncthing/issues/9443 for details.
-        if True: # self.syncapi.api_version < self.syncapi.verStr2Num("1.6.0"):
-            for v in changedlist:
-                if v in partiallist:
-                    ev = escapeIgnorePath(v)
-                    ignorelist.append(ev + '/**')
-                    ignorelist.append('!' + ev)
-            logger.debug("Result of hack:\n{0}".format(ignorelist))
-
-        # TODO remove items ignored globally
-
-        while ignorelist.count(''):
-            ignorelist.remove('')
-
-        logger.debug("Resulted ignores:\n{0}".format(ignorelist))
-        return ignorelist
 
     def contextMenuEvent(self, e):
         logger.debug("Context menu event at position {} with {} selected rows".format(e.pos(), len(self.tv.selectionModel().selectedRows())))
